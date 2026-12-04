@@ -10,6 +10,10 @@ jumbled blob. This script rebuilds the structure instead, in four stages:
                            numbered heading ("2. Number of substitutions")
                            or label inside a section ("Extra time"). Each
                            section remembers which Law and page it is from.
+                           (Uses read_lines() to read each page in the order
+                           the PDF wrote the text, which avoids the garbled,
+                           interleaved text that pdfplumber's own line
+                           grouping produces in a few places.)
   2. merge_small_chunks()  Clean-up: glue tiny fragments (table cells, stray
                            labels) onto the section before them.
   3. split_text()          Cut sections that are too long for the embedding
@@ -25,6 +29,7 @@ check the result. Other scripts import the functions from here.
 import re
 
 import pdfplumber
+from pdfplumber.utils import extract_text
 
 # ---------------------------------------------------------------------------
 # Settings
@@ -92,6 +97,8 @@ def classify(line):
     Output: one of these strings:
               "footer"      the running footer printed on every page
               "law_number"  the giant number on a Law's opening page
+              "decoration"  other large decorative text (the word "Law" and
+                            the Law title printed big on opening pages)
               "heading"     a numbered sub-heading, e.g. "4. Changing the goalkeeper"
               "subheading"  a small label inside a section, e.g. "Extra time"
               "page_number" the small printed page number
@@ -114,6 +121,11 @@ def classify(line):
     if font == "Roag-UltraLight" and size > 200 and text.strip().isdigit():
         return "law_number"
 
+    # The rest of the big decorative lettering on a Law's opening pages (the
+    # word "Law", the Law title). It is not rules text, so we ignore it.
+    if font == "Roag-UltraLight":
+        return "decoration"
+
     # Sub-headings like "4. Changing the goalkeeper": bold font AND the text
     # starts with digits, a dot and a space. The second check filters out
     # diagram labels such as "7.32 m", which use the same bold font.
@@ -131,6 +143,49 @@ def classify(line):
 
     # Everything else is normal text
     return "body"
+
+
+def read_lines(half):
+    """Read one page into lines, in the order the text appears in the PDF file.
+
+    Input:  half - one pdfplumber page (the left or right half of a spread)
+    Output: a list of dictionaries shaped like pdfplumber's text lines:
+              "text"  the text of the line
+              "chars" the individual characters of the line (each with a
+                      font name and size), which classify() needs
+    Why:    pdfplumber's own extract_text_lines() sorts characters by their
+            height on the page and merges anything at about the same height
+            into one line. In this PDF a few text boxes sit at the same
+            height as other text (a bullet next to a footnote line), so
+            their letters get interleaved: "mhaeyre a bdodtihti otenaamllys".
+            Here we keep the order the PDF wrote the text in, and start a
+            new line whenever the font, size or height changes, or the text
+            jumps back to the left.
+    """
+    runs = []  # finished lines
+    current = []  # the characters of the line being built
+    for c in half.chars:
+        if current:
+            prev = current[-1]
+            starts_new_line = (
+                c["fontname"] != prev["fontname"]  # different font
+                or abs(c["size"] - prev["size"]) > 0.5  # different size
+                or abs(c["top"] - prev["top"]) > 2  # different height
+                or c["x0"] < prev["x0"] - 1  # jumped back to the left
+            )
+            if starts_new_line:
+                runs.append(current)
+                current = []
+        current.append(c)
+    if current:
+        runs.append(current)
+
+    lines = []
+    for chars in runs:
+        text = extract_text(chars).strip()
+        if text:  # skip runs that are only whitespace
+            lines.append({"text": text, "chars": chars})
+    return lines
 
 
 def halves(page, spread_width):
@@ -165,7 +220,7 @@ def parse_laws():
               "subheading" the label inside it ("Extra time"), or None
               "page"       the printed page where the section starts
               "text"       the section's text, lines joined with spaces
-    How:    a "state machine". We read lines in order and remember the
+    How:    a "state machine". We read lines in order (see read_lines) and remember the
             current Law, heading and section. A Law number starts a new
             Law, a heading or label starts a new section, and normal lines
             are added to the section we are currently in.
@@ -186,7 +241,7 @@ def parse_laws():
                 # off the page, where it is sometimes merged with other text.
                 page_number = 2 * i + side
 
-                for line in half.extract_text_lines():
+                for line in read_lines(half):
                     kind = classify(line)
 
                     if kind == "law_number":

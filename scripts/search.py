@@ -71,6 +71,7 @@ def search(question, top_k=TOP_K):
                 "page": meta["page"],
                 "edition": meta["edition"],
                 "text": text,
+		"source": meta["source"],
             }
         )
     return hits

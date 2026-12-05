@@ -2,7 +2,7 @@
 
 HIGH-LEVEL OVERVIEW
 -------------------
-This is the first end-to-end run of the bot. For one question it does:
+This is the end-to-end run of the bot. For one question it does:
 
   1. SEARCH    find the top chunks in Chroma (search.py)
   2. CONTEXT   write those chunks into one text block, each with a source
@@ -17,6 +17,14 @@ answer is a SEARCH failure (the right chunk was not in the prompt) or a
 WRITING failure (it was, and the model still got it wrong). That is the
 diagnosis from note 05, done by eye until we have Langfuse traces.
 
+WHAT CHANGED for Wikipedia: the retrieved chunks can now come from either
+the Laws PDF or Wikipedia. Laws chunks are labelled with a page number
+("p. 59"); Wikipedia chunks have no page, so their label simply ends after
+the breadcrumb (which already starts with the article title). The Wikipedia
+page URL is printed in the sources list at the end, so every Wikipedia
+answer can be traced back to its page (the CC BY-SA credit). The prompt
+file itself is unchanged.
+
 Usage (from the repo root, virtual environment active, index already built):
     python scripts/ask.py "How many substitutions can a team use?"
     python scripts/ask.py --show-prompt "How many substitutions can a team use?"
@@ -25,7 +33,7 @@ Usage (from the repo root, virtual environment active, index already built):
 import sys
 
 from matchday.llm import generate
-from search import search
+from search import location, search
 
 # The prompt template file we committed earlier
 PROMPT_PATH = "prompts/answer_v1.txt"
@@ -37,9 +45,13 @@ def build_context(hits):
     Input:  hits - the list returned by search(): dictionaries with
             "source", "edition", "breadcrumb", "page" and "text"
     Output: one string. Each chunk is a source label line, the chunk text,
-            and a divider line, for example:
+            and a divider line. A Laws chunk looks like:
                 [Source 1: Laws of the Game 2026/27, Law 3 - The Players > 2. Number of substitutions, p. 59]
                 The number of substitutes, up to a maximum of five, ...
+                ---
+            and a Wikipedia chunk like:
+                [Source 2: Wikipedia 2026-11-28, Liverpool F.C. > History]
+                Liverpool won the league title in ...
                 ---
     Why:    the LLM only sees what is written in the prompt. The label is
             how it knows where each passage came from, so it can cite it.
@@ -48,9 +60,11 @@ def build_context(hits):
     blocks = []
     # enumerate(..., start=1) numbers the chunks 1, 2, 3, ...
     for number, hit in enumerate(hits, start=1):
+        # Only Laws chunks have a page number (Wikipedia's page is 0).
+        page = f", p. {hit['page']}" if hit["page"] else ""
         label = (
             f"[Source {number}: {hit['source']} {hit['edition']}, "
-            f"{hit['breadcrumb']}, p. {hit['page']}]"
+            f"{hit['breadcrumb']}{page}]"
         )
         blocks.append(label + "\n" + hit["text"] + "\n---")
     return "\n".join(blocks)
@@ -110,4 +124,7 @@ if __name__ == "__main__":
     print()
     print("Sources that were in the prompt:")
     for number, hit in enumerate(result["hits"], start=1):
-        print(f"  {number}. score {hit['score']:.3f} | {hit['breadcrumb']} | p. {hit['page']}")
+        print(
+            f"  {number}. score {hit['score']:.3f} | {hit['source']} | "
+            f"{hit['breadcrumb']} | {location(hit)}"
+        )

@@ -1,22 +1,36 @@
-"""build_index.py - embed the Laws chunks and store them in Chroma.
+"""build_index.py - embed the Laws AND Wikipedia chunks and store them in Chroma.
 
 HIGH-LEVEL OVERVIEW
 -------------------
 This script is the "BEFORE any question" half of the RAG pipeline:
 
-    CHUNK  (parse_laws.py)  ->  EMBED  (embedding model)  ->  STORE  (Chroma)
+    CHUNK  (parse_laws.py + parse_wikipedia.py)  ->  EMBED  ->  STORE  (Chroma)
 
-  1. It gets the final chunks from parse_laws.py.
+  1. It gets the final chunks from BOTH sources: the Laws of the Game PDF
+     (parse_laws.py) and the downloaded Wikipedia articles
+     (parse_wikipedia.py).
   2. It turns each chunk's embed_text (breadcrumb + text) into a vector of
      384 numbers using Chroma's built-in embedding model (all-MiniLM-L6-v2).
-     The first time this runs, the model (about 80 MB) is downloaded once
-     and cached on your computer.
+     The model (about 80 MB) was downloaded once and is cached.
   3. It stores each vector in Chroma together with the chunk text and its
-     metadata (Law, heading, page, edition, ...), in a folder called chroma/
-     (which is git-ignored, because it contains the Laws text).
+     metadata, in a folder called chroma/ (git-ignored, because it contains
+     the Laws text).
+
+BOTH sources go into ONE collection called "football". That is deliberate:
+the bot should answer from whichever source fits the question, so a search
+has to compare every chunk against every other. The "source" metadata field
+says where each chunk came from ("Laws of the Game" or "Wikipedia").
+
+WHAT CHANGED vs the Laws-only version
+  - the collection is renamed "laws" -> "football"
+  - chunks from two parsers are turned into one common metadata shape by
+    to_metadata(), because the Laws have a page number and a Law number while
+    Wikipedia has a URL and an article title
+  - because the collection name changed, run this script again; the old
+    "laws" collection is simply left unused in chroma/
 
 Running it again deletes the old collection and rebuilds it from scratch,
-so the index always matches the current parser.
+so the index always matches the current parsers.
 
 Usage (from the repo root, virtual environment active):
     python scripts/build_index.py
@@ -25,33 +39,96 @@ Usage (from the repo root, virtual environment active):
 import chromadb
 from chromadb.utils.embedding_functions import DefaultEmbeddingFunction
 
-# Reuse the whole chunking pipeline we already built
+# The Laws chunking pipeline we already built
 from parse_laws import build_chunks, merge_small_chunks, parse_laws
+
+# The Wikipedia chunking pipeline (reads data/raw/wikipedia/*.json)
+from parse_wikipedia import load_all_chunks
 
 # Where Chroma saves its data on disk (relative to the repo root).
 # This folder is listed in .gitignore, so it is never committed.
 CHROMA_PATH = "chroma"
 
-# The name of the "table" inside Chroma that holds the Laws chunks
-COLLECTION_NAME = "laws"
+# The name of the "table" inside Chroma that holds ALL the chunks
+# (was "laws" while we only had the Laws; search.py imports this name).
+COLLECTION_NAME = "football"
 
 # How many chunks we embed in one go. Embedding in small batches keeps
 # memory use low and lets us see progress.
 BATCH_SIZE = 64
 
 
-def build_index():
-    """Embed every Laws chunk and store it in Chroma.
+def to_metadata(chunk):
+    """Turn one chunk into the metadata Chroma stores next to its vector.
 
-    Input:  none (uses the PDF and the settings above)
+    Input:  chunk - a chunk dictionary from EITHER parser:
+              Laws chunks have: law, page, source, edition, breadcrumb,
+                                heading, subheading
+              Wikipedia chunks have: article, url, source, edition,
+                                breadcrumb, heading, subheading
+    Output: one flat dictionary with the SAME keys for every chunk, so
+            later code never has to ask "which source is this?" before
+            reading a field:
+              source      "Laws of the Game" or "Wikipedia"
+              edition     "2026/27" for the Laws, the revision date
+                          ("2026-11-28") for Wikipedia
+              breadcrumb  where the chunk sits in its document
+              heading     top-level section
+              subheading  deeper section, or ""
+              law         Law number as text for the Laws, "" for Wikipedia
+              page        page number for the Laws, 0 for Wikipedia
+              url         page URL for Wikipedia (needed for the CC BY-SA
+                          credit), "" for the Laws
+              article     Wikipedia article title, "" for the Laws
+    Why:    Chroma metadata values must be text, numbers or true/false; it
+            rejects None. A field that does not apply is stored as "" (or 0
+            for the page), never as None.
+    """
+    return {
+        "source": chunk["source"],
+        "edition": chunk["edition"],
+        "breadcrumb": chunk["breadcrumb"],
+        "heading": chunk["heading"],
+        "subheading": chunk["subheading"] or "",
+        # .get(key) returns None when the key is missing (Laws chunks have no
+        # "url", Wikipedia chunks have no "law"), and "or" swaps that for a
+        # safe default.
+        "law": str(chunk.get("law") or ""),
+        "page": chunk.get("page") or 0,
+        "url": chunk.get("url") or "",
+        "article": chunk.get("article") or "",
+    }
+
+
+def collect_chunks():
+    """Run both chunking pipelines and join the results.
+
+    Input:  none (reads the Laws PDF and the downloaded Wikipedia JSON files)
+    Output: one list of chunk dictionaries: all Laws chunks first, then all
+            Wikipedia chunks. Prints how many came from each source.
+    """
+    laws_chunks = build_chunks(merge_small_chunks(parse_laws()))
+    wiki_chunks, _ = load_all_chunks()  # the second value is report counts
+
+    print(f"{len(laws_chunks)} Laws chunks, {len(wiki_chunks)} Wikipedia chunks")
+    if not wiki_chunks:
+        print("WARNING: no Wikipedia chunks. Run scripts/download_wikipedia.py first.")
+
+    return laws_chunks + wiki_chunks
+
+
+def build_index():
+    """Embed every chunk (both sources) and store it in Chroma.
+
+    Input:  none (uses the PDF, the Wikipedia files and the settings above)
     Output: the Chroma collection that now holds all the chunks. The data
             is also saved to disk in CHROMA_PATH, so other scripts can
             open it later without redoing any of this.
-    Steps:  parse and chunk -> create an empty collection -> embed the
+    Steps:  collect chunks -> create an empty collection -> embed the
             chunks in batches -> add each batch to the collection.
     """
-    # 1. Get the final chunks (a list of dictionaries, see build_chunks)
-    chunks = build_chunks(merge_small_chunks(parse_laws()))
+    # 1. Get the final chunks (a list of dictionaries)
+    chunks = collect_chunks()
     print(len(chunks), "chunks to embed")
 
     # 2. The embedding model: text in, a list of 384 numbers out
@@ -89,19 +166,7 @@ def build_index():
             ids=[c["id"] for c in batch],
             embeddings=vectors,
             documents=[c["text"] for c in batch],
-            metadatas=[
-                {
-                    "law": c["law"],
-                    "heading": c["heading"],
-                    # Chroma does not accept None, so a missing label is ""
-                    "subheading": c["subheading"] or "",
-                    "page": c["page"],
-                    "source": c["source"],
-                    "edition": c["edition"],
-                    "breadcrumb": c["breadcrumb"],
-                }
-                for c in batch
-            ],
+            metadatas=[to_metadata(c) for c in batch],
         )
         print(f"  stored {min(start + BATCH_SIZE, len(chunks))} / {len(chunks)}")
 
@@ -113,6 +178,12 @@ def build_index():
 if __name__ == "__main__":
     collection = build_index()
     print("Done.", collection.count(), "chunks are in the collection:", COLLECTION_NAME)
+
+    # Check how many chunks each source contributed. A mismatch with the
+    # numbers printed above would mean some chunks were lost on the way in.
+    for source in ("Laws of the Game", "Wikipedia"):
+        found = collection.get(where={"source": source}, include=[])
+        print(f"  {source}: {len(found['ids'])} chunks")
 
     # Check how long each vector is. For all-MiniLM-L6-v2 this should be 384.
     sample = DefaultEmbeddingFunction()(["How many substitutes can a team use?"])

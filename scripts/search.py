@@ -10,6 +10,11 @@ It lets us SEE what the bot would be given before it writes an answer,
 which is exactly what we need to tell a search failure from a writing
 failure (note 05).
 
+The collection now holds chunks from two sources (the Laws PDF and
+Wikipedia), so each hit says which source it came from. Laws hits have a
+page number; Wikipedia hits have a URL. location() turns either into a
+short text for printing and citing.
+
 Usage (from the repo root, virtual environment active, after build_index.py):
     python scripts/search.py "How many substitutes can a team use?"
 """
@@ -34,10 +39,14 @@ def search(question, top_k=TOP_K):
     Output: a list of dictionaries, best match first, each with:
               "score"      similarity from about 0 (unrelated) to 1 (same
                            meaning); this is 1 minus Chroma's cosine distance
+              "source"     "Laws of the Game" or "Wikipedia"
               "breadcrumb" where the chunk sits, e.g.
                            "Law 3 - The Players > 2. Number of substitutions"
-              "page"       the printed page the chunk starts on
-              "edition"    the edition of the Laws, e.g. "2026/27"
+                           or "Liverpool F.C. > History"
+              "page"       the printed page (Laws) or 0 (Wikipedia)
+              "url"        the page URL (Wikipedia) or "" (Laws)
+              "edition"    the Laws edition ("2026/27") or the Wikipedia
+                           revision date ("2026-11-28")
               "text"       the chunk text
     Note:   the question MUST be embedded with the same model that embedded
             the chunks, otherwise the numbers mean nothing (note 02).
@@ -67,14 +76,27 @@ def search(question, top_k=TOP_K):
         hits.append(
             {
                 "score": 1 - distance,  # turn distance into similarity
+                "source": meta["source"],
                 "breadcrumb": meta["breadcrumb"],
                 "page": meta["page"],
+                "url": meta["url"],
                 "edition": meta["edition"],
                 "text": text,
-		"source": meta["source"],
             }
         )
     return hits
+
+
+def location(hit):
+    """Say where a hit can be found, in a few words.
+
+    Input:  hit - one dictionary returned by search()
+    Output: "p. 59" for a Laws chunk (it has a page number), or the page URL
+            for a Wikipedia chunk (its page is 0).
+    Why:    the two sources locate things differently. Having this in one
+            place means every script prints locations the same way.
+    """
+    return f"p. {hit['page']}" if hit["page"] else hit["url"]
 
 
 # This block only runs when we start this file directly
@@ -89,6 +111,9 @@ if __name__ == "__main__":
     print("Question:", question)
     for rank, hit in enumerate(search(question), start=1):
         print()
-        print(f"#{rank}  score {hit['score']:.3f}  |  {hit['breadcrumb']}  |  p. {hit['page']}  |  {hit['edition']}")
+        print(
+            f"#{rank}  score {hit['score']:.3f}  |  {hit['source']}  |  "
+            f"{hit['breadcrumb']}  |  {location(hit)}  |  {hit['edition']}"
+        )
         # Show the first 250 characters so the output stays readable
         print("    ", hit["text"][:250].replace("\n", " "), "...")

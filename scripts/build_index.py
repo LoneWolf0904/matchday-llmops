@@ -45,13 +45,13 @@ from parse_laws import build_chunks, merge_small_chunks, parse_laws
 # The Wikipedia chunking pipeline (reads data/raw/wikipedia/*.json)
 from parse_wikipedia import load_all_chunks
 
-# Where Chroma saves its data on disk (relative to the repo root).
-# This folder is listed in .gitignore, so it is never committed.
-CHROMA_PATH = "chroma"
-
-# The name of the "table" inside Chroma that holds ALL the chunks
-# (was "laws" while we only had the Laws; search.py imports this name).
-COLLECTION_NAME = "football"
+# Where Chroma saves its data (CHROMA_PATH) and the name of the "table" inside
+# it that holds ALL the chunks (COLLECTION_NAME). These used to be defined
+# here; they now live in src/matchday/config.py so the API and the search code
+# use the very same values. CHROMA_PATH is now an absolute path to <repo>/chroma
+# (or VECTOR_STORE_PATH from .env), so it no longer depends on the folder you
+# start Python from. The folder is git-ignored, so it is never committed.
+from matchday.config import CHROMA_PATH, COLLECTION_NAME
 
 # How many chunks we embed in one go. Embedding in small batches keeps
 # memory use low and lets us see progress.

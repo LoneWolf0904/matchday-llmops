@@ -10,3 +10,6 @@ dependencies = ["pdfplumber", "chromadb", "google-genai", "python-dotenv", "fast
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx"]

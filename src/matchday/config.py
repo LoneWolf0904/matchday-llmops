@@ -66,9 +66,14 @@ COLLECTION_NAME = "football"
 # How many chunks to retrieve per question (the "top-k" from note 03).
 TOP_K = 5
 
-# The prompt template file. When we write answer_v2.txt, this one line is
-# what changes (and REFUSAL_SENTENCE below if its wording changes).
-PROMPT_PATH = PROJECT_ROOT / "prompts" / "answer_v1.txt"
+# Which prompt template file to use. The version comes from PROMPT_VERSION
+# (default: answer_v2), so we can compare versions WITHOUT editing code. In
+# PowerShell, for this window only:
+#     $env:PROMPT_VERSION = "answer_v1"
+# Old versions stay in prompts/ untouched. REFUSAL_SENTENCE below must match
+# the refusal wording in whichever prompt is chosen.
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "answer_v2")
+PROMPT_PATH = PROJECT_ROOT / "prompts" / f"{PROMPT_VERSION}.txt"
 
 # The exact sentence the prompt tells the model to use when the context does
 # not contain the answer (rule 2 in answer_v1.txt). The API uses it to tell

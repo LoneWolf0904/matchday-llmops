@@ -23,6 +23,7 @@ from pydantic import BaseModel, Field
 
 from matchday.rag import answer
 from matchday.retrieval import location, warm_up
+from matchday import tracing
 
 # A logger writes messages to the terminal (later: to files and Langfuse).
 logger = logging.getLogger("matchday.api")
@@ -46,7 +47,8 @@ async def lifespan(app):
     """
     warm_up()
     yield
-    # Code here would run at shutdown. We have nothing to clean up yet.
+    # Shutdown: send any buffered spans to langfuse before the process exits.
+    tracing.shutdown()
 
 
 # The app object. uvicorn finds it through the name "matchday.api:app".

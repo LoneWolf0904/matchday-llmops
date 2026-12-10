@@ -15,6 +15,9 @@ rewrite) and see with numbers whether it helped.
 Usage (repo root, venv active):
     python scripts/eval_search.py
     python scripts/eval_search.py --out evals/baseline.json
+    python scripts/eval_search.py --rewrite --compare evals/baseline_v1.json
+        (search with Gemini's rewritten query, and show each question's rank
+         from the earlier run in a "was" column)
 """
 
 import argparse
@@ -22,6 +25,7 @@ import json
 from pathlib import Path
 
 from matchday.retrieval import search
+from matchday.rewrite import rewrite_query
 
 # Where the golden questions live (this file sits in scripts/, so go up one level)
 GOLDEN_PATH = Path(__file__).resolve().parents[1] / "evals" / "golden.json"
@@ -45,15 +49,19 @@ def load_golden(path):
         return json.load(f)["questions"]
 
 
-def query_for(question):
+def query_for(question, use_rewrite=False):
     """Decide what text is used to SEARCH.
 
-    Input:  question - the user's original question
-    Output: the string we embed and search with
-    Today this returns the question unchanged. When we add the Gemini query
-    rewrite, this is the single place that changes, so before and after runs
-    are directly comparable.
+    Input:  question    - the user's original question
+            use_rewrite - True to ask Gemini for a rulebook-wording rewrite
+    Output: the string we embed and search with: the question unchanged, or
+            the rewrite (rewrite_query falls back to the original question if
+            Gemini fails, so this never raises)
+    This is the single place that decides the search text, so runs with and
+    without the rewrite are directly comparable.
     """
+    if use_rewrite:
+        return rewrite_query(question)["query"]
     return question
 
 
@@ -80,28 +88,46 @@ def main():
     """
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", help="save the per-question results to this JSON file")
+    parser.add_argument("--rewrite", action="store_true",
+                        help="search with Gemini's rewritten query instead of the original")
+    parser.add_argument("--compare", help="an earlier --out JSON file; its ranks are shown in a 'was' column")
     args = parser.parse_args()
+
+    # Ranks from an earlier run, keyed by question id (for the "was" column)
+    was = {}
+    if args.compare:
+        with open(args.compare, encoding="utf-8") as f:
+            was = {r["id"]: r["rank"] for r in json.load(f)}
 
     results = []
     for item in load_golden(GOLDEN_PATH):
-        hits = search(query_for(item["question"]), top_k=DEEP_K)
+        query = query_for(item["question"], args.rewrite)
+        hits = search(query, top_k=DEEP_K)
         rank = find_rank(hits, item["expected"]) if item["expected"] else None
         results.append({
             "id": item["id"],
             "question": item["question"],
+            "query": query,
             "answerable": bool(item["expected"]),
+            "known_issue": bool(item.get("known_issue")),
             "rank": rank,
             "top1_score": round(hits[0]["score"], 3) if hits else None,
             "top1_breadcrumb": hits[0]["breadcrumb"] if hits else None,
         })
 
-    print(f"{'id':<26} {'rank':>5} {'top1':>6}  top-1 breadcrumb")
+    print(f"{'id':<26} {'rank':>5} {'was':>5} {'top1':>6}  top-1 breadcrumb")
     for r in results:
         rank = "-" if r["rank"] is None else str(r["rank"])
+        before = was.get(r["id"], "?")
+        before = "-" if before is None else str(before)
         tag = "" if r["answerable"] else "  (off-topic: low top1 is GOOD)"
-        print(f"{r['id']:<26} {rank:>5} {r['top1_score']:>6}  {r['top1_breadcrumb']}{tag}")
+        if r["known_issue"]:
+            tag = "  (known issue: excluded from totals)"
+        print(f"{r['id']:<26} {rank:>5} {before:>5} {r['top1_score']:>6}  {r['top1_breadcrumb']}{tag}")
 
-    answerable = [r for r in results if r["answerable"]]
+    # Known issues (for example missing tables) are shown above but not scored,
+    # so a failure we already understand does not hide real search changes.
+    answerable = [r for r in results if r["answerable"] and not r["known_issue"]]
     ranks = [r["rank"] for r in answerable if r["rank"] is not None]
     print()
     print(f"Answerable questions: {len(answerable)}")
@@ -109,6 +135,20 @@ def main():
           f"{sum(1 for x in ranks if x <= PROMPT_K)}")
     print(f"  correct chunk in top {DEEP_K}: {len(ranks)}")
     print(f"  never found in top {DEEP_K}: {len(answerable) - len(ranks)}")
+
+    if was:
+        # Compare each scored question with its earlier rank (None = not found)
+        def worse_than(new, old):
+            if old is None:
+                return False
+            return new is None or new > old
+        def better_than(new, old):
+            if new is None:
+                return False
+            return old is None or new < old
+        scored = [r for r in answerable if r["id"] in was]
+        print(f"  vs earlier run: {sum(better_than(r['rank'], was[r['id']]) for r in scored)} better, "
+              f"{sum(worse_than(r['rank'], was[r['id']]) for r in scored)} worse")
 
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:

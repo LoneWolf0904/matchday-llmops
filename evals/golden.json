@@ -1,20 +1,179 @@
 {
-  "_comment": "Golden set v0. Questions are written the way a fan types them. 'expected' lists substrings (case-insensitive) of a chunk breadcrumb; a search hit counts as correct if its breadcrumb contains ANY of them. expected = [] means the bot should refuse (off-topic). Contains questions and breadcrumb labels only, no Laws or Wikipedia text, so it is safe to commit.",
+  "_comment": "Golden set v1. Questions are written the way a fan types them. 'expected' lists substrings (case-insensitive) of a chunk breadcrumb; a search hit counts as correct if its breadcrumb contains ANY of them. expected = [] means the bot should refuse (off-topic). Contains questions and breadcrumb labels only, no Laws or Wikipedia text, so it is safe to commit. known_issue=true entries are reported but excluded from the totals.",
   "questions": [
-    {"id": "laws-ref-hit",     "question": "What happens when the ball hits the referee?",                 "expected": ["Law 9 - "], "note": "Known search failure: Law 9 ranks 15th. Vocabulary gap (hits vs touches a match official)."},
-    {"id": "laws-post",        "question": "Is the ball still in play if it bounces off the post and comes back?", "expected": ["Law 9 - "]},
-    {"id": "laws-subs",        "question": "How many subs can a team make in a match?",                    "expected": ["Law 3 - "], "note": "Control: this worked before."},
-    {"id": "laws-offside",     "question": "When is a player offside?",                                     "expected": ["Law 11 - "]},
-    {"id": "laws-backpass",    "question": "Can the keeper pick up a back pass from a teammate?",           "expected": ["Law 12 - "]},
-    {"id": "laws-handball",    "question": "What is the penalty for a handball in the box?",                "expected": ["Law 12 - ", "Law 14 - "]},
-    {"id": "laws-cup-level",   "question": "What happens if a cup match is level after full time?",         "expected": ["Law 10 - ", "Law 7 - "]},
-    {"id": "laws-jewellery",   "question": "Can a player wear a smartwatch or jewellery on the pitch?",     "expected": ["Law 4 - "]},
-    {"id": "wiki-winner-2016", "question": "Who won the league in 2016?",                                   "expected": ["2015–16 Premier League"], "note": "Worked end to end earlier (Leicester)."},
-    {"id": "wiki-scorer-1718", "question": "Who was the top scorer in 2017-18?",                            "expected": ["2017–18 Premier League"], "note": "Expected to fail: top-scorer tables are missing from the parsed Wikipedia text (ingestion failure)."},
-    {"id": "wiki-klopp",       "question": "When did Klopp become Liverpool manager?",                      "expected": ["Klopp", "Liverpool F.C."]},
-    {"id": "wiki-city-titles", "question": "How many league titles has Man City won?",                      "expected": ["Manchester City"]},
-    {"id": "wiki-top-scorer-all-time", "question": "Who has scored the most goals in Premier League history?", "expected": ["records"]},
-    {"id": "off-pizza",        "question": "What is the best pizza topping?",                               "expected": []},
-    {"id": "off-weather",      "question": "What is the weather like in Bournemouth today?",                "expected": []}
+    {
+      "id": "laws-ref-hit",
+      "question": "What happens when the ball hits the referee?",
+      "expected": [
+        "Law 9 - "
+      ],
+      "note": "Known search failure: Law 9 ranks 15th. Vocabulary gap (hits vs touches a match official)."
+    },
+    {
+      "id": "laws-post",
+      "question": "Is the ball still in play if it bounces off the post and comes back?",
+      "expected": [
+        "Law 9 - "
+      ]
+    },
+    {
+      "id": "laws-subs",
+      "question": "How many subs can a team make in a match?",
+      "expected": [
+        "Law 3 - "
+      ],
+      "note": "Control: this worked before."
+    },
+    {
+      "id": "laws-offside",
+      "question": "When is a player offside?",
+      "expected": [
+        "Law 11 - "
+      ]
+    },
+    {
+      "id": "laws-backpass",
+      "question": "Can the keeper pick up a back pass from a teammate?",
+      "expected": [
+        "Law 12 - "
+      ]
+    },
+    {
+      "id": "laws-handball",
+      "question": "What is the penalty for a handball in the box?",
+      "expected": [
+        "Law 12 - ",
+        "Law 14 - "
+      ]
+    },
+    {
+      "id": "laws-cup-level",
+      "question": "What happens if a cup match is level after full time?",
+      "expected": [
+        "Law 10 - ",
+        "Law 7 - "
+      ]
+    },
+    {
+      "id": "laws-jewellery",
+      "question": "Can a player wear a smartwatch or jewellery on the pitch?",
+      "expected": [
+        "Law 4 - "
+      ]
+    },
+    {
+      "id": "wiki-winner-2016",
+      "question": "Who won the league in 2016?",
+      "expected": [
+        "2015–16 Premier League"
+      ],
+      "note": "Worked end to end earlier (Leicester)."
+    },
+    {
+      "id": "wiki-scorer-1718",
+      "question": "Who was the top scorer in 2017-18?",
+      "expected": [
+        "2017–18 Premier League"
+      ],
+      "note": "Ingestion failure: top-scorer tables are missing from the parsed Wikipedia text, so no chunk can answer. Excluded from the search score.",
+      "known_issue": true
+    },
+    {
+      "id": "wiki-klopp",
+      "question": "When did Klopp become Liverpool manager?",
+      "expected": [
+        "Klopp",
+        "Liverpool F.C."
+      ]
+    },
+    {
+      "id": "wiki-city-titles",
+      "question": "How many league titles has Man City won?",
+      "expected": [
+        "Manchester City"
+      ]
+    },
+    {
+      "id": "wiki-top-scorer-all-time",
+      "question": "Who has scored the most goals in Premier League history?",
+      "expected": [
+        "records"
+      ]
+    },
+    {
+      "id": "off-pizza",
+      "question": "What is the best pizza topping?",
+      "expected": []
+    },
+    {
+      "id": "off-weather",
+      "question": "What is the weather like in Bournemouth today?",
+      "expected": []
+    },
+    {
+      "id": "laws-redcard-tackle",
+      "question": "Can I get a red card for a bad tackle from behind?",
+      "expected": [
+        "Law 12 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    },
+    {
+      "id": "laws-time-wasting",
+      "question": "What counts as time wasting?",
+      "expected": [
+        "Law 12 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    },
+    {
+      "id": "laws-added-minutes",
+      "question": "Why do they add on so many minutes at the end of a half?",
+      "expected": [
+        "Law 7 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    },
+    {
+      "id": "laws-throwin-onehand",
+      "question": "Can a player take a throw-in with one hand?",
+      "expected": [
+        "Law 15 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    },
+    {
+      "id": "laws-whole-ball-goal",
+      "question": "Does the whole ball have to cross the line for it to be a goal?",
+      "expected": [
+        "Law 10 - ",
+        "Law 9 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    },
+    {
+      "id": "laws-sub-unannounced",
+      "question": "What happens if a sub comes on without telling the referee?",
+      "expected": [
+        "Law 3 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    },
+    {
+      "id": "laws-offside-goalkick",
+      "question": "Can a player be offside from a goal kick?",
+      "expected": [
+        "Law 11 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    },
+    {
+      "id": "laws-wall-distance",
+      "question": "How far back does the wall have to stand at a free kick?",
+      "expected": [
+        "Law 13 - "
+      ],
+      "note": "v1 harder fan-phrased question; label unverified, spot-check."
+    }
   ]
 }

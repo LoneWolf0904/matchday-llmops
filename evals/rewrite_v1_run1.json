@@ -1,0 +1,232 @@
+[
+  {
+    "id": "laws-ref-hit",
+    "question": "What happens when the ball hits the referee?",
+    "query": "What happens when the ball touches a match official on the field of play?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.7,
+    "top1_breadcrumb": "Law 9 - The Ball In and Out of Play > 2. Ball in play"
+  },
+  {
+    "id": "laws-post",
+    "question": "Is the ball still in play if it bounces off the post and comes back?",
+    "query": "Does the ball remain in play if it rebounds off the goalpost?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 2,
+    "top1_score": 0.587,
+    "top1_breadcrumb": "Law 8 - The Start and Restart of Play > 2. Dropped ball > Offences and sanctions"
+  },
+  {
+    "id": "laws-subs",
+    "question": "How many subs can a team make in a match?",
+    "query": "How many substitutes are permitted to be used by a team in a match?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.833,
+    "top1_breadcrumb": "Law 3 - The Players > 2. Number of substitutions > Other matches"
+  },
+  {
+    "id": "laws-offside",
+    "question": "When is a player offside?",
+    "query": "When is a player in an offside position according to the Laws of the Game?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.789,
+    "top1_breadcrumb": "Law 11 - Offside > 1. Offside position"
+  },
+  {
+    "id": "laws-backpass",
+    "question": "Can the keeper pick up a back pass from a teammate?",
+    "query": "Is a goalkeeper permitted to handle the ball after it has been deliberately kicked to them by a teammate?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.709,
+    "top1_breadcrumb": "Law 12 - Fouls and Misconduct > 2. Indirect free kick"
+  },
+  {
+    "id": "laws-handball",
+    "question": "What is the penalty for a handball in the box?",
+    "query": "What is the sanction for a handball offence committed by a player within their penalty area?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.767,
+    "top1_breadcrumb": "Law 12 - Fouls and Misconduct > 4. Disciplinary action > Denying a goal or an obvious goal-scoring opportunity"
+  },
+  {
+    "id": "laws-cup-level",
+    "question": "What happens if a cup match is level after full time?",
+    "query": "What is the procedure to determine the outcome of a match that is level after the expiration of normal playing time?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.576,
+    "top1_breadcrumb": "Law 7 - The Duration of the Match > 1. Periods of play"
+  },
+  {
+    "id": "laws-jewellery",
+    "question": "Can a player wear a smartwatch or jewellery on the pitch?",
+    "query": "Are players permitted to wear electronic communication equipment or jewelry on the field of play during a match?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.725,
+    "top1_breadcrumb": "Law 4 - The Players' Equipment > 4. Other equipment > Electronic communication"
+  },
+  {
+    "id": "wiki-winner-2016",
+    "question": "Who won the league in 2016?",
+    "query": "Who won the Premier League title in 2016?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.634,
+    "top1_breadcrumb": "2015–16 Premier League > Summary"
+  },
+  {
+    "id": "wiki-scorer-1718",
+    "question": "Who was the top scorer in 2017-18?",
+    "query": "Who was the top scorer in the 2017-18 season?",
+    "answerable": true,
+    "known_issue": true,
+    "rank": 13,
+    "top1_score": 0.531,
+    "top1_breadcrumb": "Premier League > Awards > Player and manager awards"
+  },
+  {
+    "id": "wiki-klopp",
+    "question": "When did Klopp become Liverpool manager?",
+    "query": "When did Jürgen Klopp become manager of Liverpool?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.706,
+    "top1_breadcrumb": "Jürgen Klopp > Introduction"
+  },
+  {
+    "id": "wiki-city-titles",
+    "question": "How many league titles has Man City won?",
+    "query": "How many Premier League titles has Manchester City won?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.702,
+    "top1_breadcrumb": "Manchester City F.C. > Honours"
+  },
+  {
+    "id": "wiki-top-scorer-all-time",
+    "question": "Who has scored the most goals in Premier League history?",
+    "query": "Who has scored the most goals in Premier League history?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 2,
+    "top1_score": 0.716,
+    "top1_breadcrumb": "Premier League > Players > Top scorers"
+  },
+  {
+    "id": "off-pizza",
+    "question": "What is the best pizza topping?",
+    "query": "What is the best pizza topping?",
+    "answerable": false,
+    "known_issue": false,
+    "rank": null,
+    "top1_score": 0.182,
+    "top1_breadcrumb": "Premier League > Sponsorship"
+  },
+  {
+    "id": "off-weather",
+    "question": "What is the weather like in Bournemouth today?",
+    "query": "What is the weather like in Bournemouth today?",
+    "answerable": false,
+    "known_issue": false,
+    "rank": null,
+    "top1_score": 0.277,
+    "top1_breadcrumb": "2019–20 Premier League > Effects of the COVID-19 pandemic"
+  },
+  {
+    "id": "laws-redcard-tackle",
+    "question": "Can I get a red card for a bad tackle from behind?",
+    "query": "Is a player sent off for a tackle from behind that endangers the safety of an opponent?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.617,
+    "top1_breadcrumb": "Law 12 - Fouls and Misconduct > 4. Disciplinary action > Advantage"
+  },
+  {
+    "id": "laws-time-wasting",
+    "question": "What counts as time wasting?",
+    "query": "What constitutes delaying the restart of play?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.584,
+    "top1_breadcrumb": "Law 12 - Fouls and Misconduct > 4. Disciplinary action > Delaying the restart of play"
+  },
+  {
+    "id": "laws-added-minutes",
+    "question": "Why do they add on so many minutes at the end of a half?",
+    "query": "How is additional time calculated at the end of each half of a match?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.698,
+    "top1_breadcrumb": "Law 7 - The Duration of the Match > 1. Periods of play"
+  },
+  {
+    "id": "laws-throwin-onehand",
+    "question": "Can a player take a throw-in with one hand?",
+    "query": "What is the correct procedure for taking a throw-in according to the Laws of the Game?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.779,
+    "top1_breadcrumb": "Law 15 - The Throw-in > 1. Procedure"
+  },
+  {
+    "id": "laws-whole-ball-goal",
+    "question": "Does the whole ball have to cross the line for it to be a goal?",
+    "query": "Has the entire ball crossed the goal line between the goalposts and under the crossbar for a goal to be scored?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 3,
+    "top1_score": 0.669,
+    "top1_breadcrumb": "Law 1 - The Field of Play > 10. Goals"
+  },
+  {
+    "id": "laws-sub-unannounced",
+    "question": "What happens if a sub comes on without telling the referee?",
+    "query": "What is the procedure if a substitute enters the field of play without the permission of the referee?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.774,
+    "top1_breadcrumb": "Law 3 - The Players > 3. Substitution procedure"
+  },
+  {
+    "id": "laws-offside-goalkick",
+    "question": "Can a player be offside from a goal kick?",
+    "query": "Can a player be in an offside position from a goal kick?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.744,
+    "top1_breadcrumb": "Law 11 - Offside > 4. Offences and sanctions"
+  },
+  {
+    "id": "laws-wall-distance",
+    "question": "How far back does the wall have to stand at a free kick?",
+    "query": "How far back does the wall have to stand at a free kick?",
+    "answerable": true,
+    "known_issue": false,
+    "rank": 1,
+    "top1_score": 0.652,
+    "top1_breadcrumb": "Law 13 - Free Kicks > 2. Procedure"
+  }
+]

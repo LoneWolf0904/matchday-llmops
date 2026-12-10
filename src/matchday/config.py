@@ -75,6 +75,12 @@ TOP_K = 5
 PROMPT_VERSION = os.getenv("PROMPT_VERSION", "answer_v2")
 PROMPT_PATH = PROJECT_ROOT / "prompts" / f"{PROMPT_VERSION}.txt"
 
+# Whether to rewrite the user's question into rulebook wording BEFORE searching
+# (see rewrite.py). On by default. Turn it off for one PowerShell window with:
+#     $env:REWRITE = "off"
+# so you can compare answers and eval numbers with and without the rewrite.
+REWRITE_ENABLED = os.getenv("REWRITE", "on").strip().lower() != "off"
+
 # The exact sentence the prompt tells the model to use when the context does
 # not contain the answer (rule 2 in answer_v1.txt). The API uses it to tell
 # a refusal from a real answer. It MUST match the prompt wording.

@@ -11,6 +11,11 @@ This is the logic that used to sit inside scripts/ask.py. For one question:
                {question} gaps
   4. GENERATE  send the prompt to the LLM (llm.py)
 
+  Before step 1 there is now an optional REWRITE step (rewrite.py): Gemini
+  restates the fan's question in the Laws' own wording, and SEARCH uses that
+  rewrite. The PROMPT still contains the user's ORIGINAL question, because
+  the answer should respond to what the user actually asked.
+
 WHY IT MOVED
   The API (and later the tests and the eval runner) must call this same
   pipeline. Code inside scripts/ cannot be imported cleanly from the
@@ -27,9 +32,10 @@ WHAT CHANGED
 
 import os
 
-from matchday.config import PROMPT_PATH, PROMPT_VERSION, REFUSAL_SENTENCE
+from matchday.config import PROMPT_PATH, PROMPT_VERSION, REFUSAL_SENTENCE, REWRITE_ENABLED
 from matchday.llm import generate_with_usage
 from matchday.retrieval import location, search
+from matchday.rewrite import REWRITE_PROMPT_VERSION, rewrite_query
 from matchday.tracing import observation, trace_attributes
 
 # The source name the Laws chunks carry in their metadata (set in build_index.py)
@@ -147,21 +153,57 @@ def answer(question):
               "refused"  True if the answer is the "can't find this" refusal
               "prompt"   the exact prompt that was sent to the model
               "hits"     the retrieved chunks (with scores)
+              "query"    the text that was used to SEARCH (the rewrite, or the
+                         original question if the rewrite is off or failed)
     Raises: RuntimeError from the LLM call if the key or model name is missing
             or the model returned no text; errors from the Gemini service pass
             through unchanged. Tracing errors never reach the caller.
-    Trace:  one trace named "ask" with three steps inside it: "search",
-            "build-prompt" and "gemini-answer" (a generation). The trace copy
-            of the prompt has the Laws text removed (see redact_hits).
+    Trace:  one trace named "ask" with these steps inside it: "rewrite" (a
+            generation; only when the rewrite is on), "search", "build-prompt"
+            and "gemini-answer" (a generation). The trace copy of the prompt
+            has the Laws text removed (see redact_hits). The trace metadata
+            records the answer prompt version and whether the rewrite was on.
     """
     # trace_attributes labels the whole trace and records which prompt version
     # produced it. observation("ask") is the root step that holds the others.
-    with trace_attributes(trace_name="ask", metadata={"prompt_version": PROMPT_VERSION}):
+    metadata = {
+        "prompt_version": PROMPT_VERSION,
+        "rewrite": "on" if REWRITE_ENABLED else "off",
+    }
+    if REWRITE_ENABLED:
+        metadata["rewrite_prompt_version"] = REWRITE_PROMPT_VERSION
+    with trace_attributes(trace_name="ask", metadata=metadata):
         with observation("ask", input={"question": question}) as root:
 
-            # 1. SEARCH: the best chunks for this question
-            with observation("search", input={"question": question}) as search_span:
-                hits = search(question)
+            # 0. REWRITE (optional): restate the question in rulebook wording,
+            # for SEARCH only. rewrite_query never raises: on any failure it
+            # hands back the original question, so the pipeline carries on.
+            query = question
+            if REWRITE_ENABLED:
+                with observation(
+                    "rewrite",
+                    as_type="generation",
+                    model=os.getenv("LLM_MODEL"),
+                    input=question,
+                ) as rewrite_span:
+                    rewrite = rewrite_query(question)
+                    query = rewrite["query"]
+                    usage = {
+                        "input_tokens": rewrite["input_tokens"],
+                        "output_tokens": rewrite["output_tokens"],
+                    }
+                    rewrite_span.update(
+                        output={
+                            "query": query,
+                            "rewritten": rewrite["rewritten"],
+                            "error": rewrite["error"],
+                        },
+                        usage_details={k: v for k, v in usage.items() if v is not None},
+                    )
+
+            # 1. SEARCH: the best chunks for the search text
+            with observation("search", input={"query": query}) as search_span:
+                hits = search(query)
                 # The trace shows which chunks came back and their scores,
                 # but not their text.
                 search_span.update(output=hits_for_trace(hits))
@@ -200,4 +242,10 @@ def answer(question):
             refused = is_refusal(text)
             root.update(output={"answer": text, "refused": refused})
 
-    return {"answer": text, "refused": refused, "prompt": prompt, "hits": hits}
+    return {
+        "answer": text,
+        "refused": refused,
+        "prompt": prompt,
+        "hits": hits,
+        "query": query,
+    }

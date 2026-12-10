@@ -25,17 +25,24 @@ from google.genai import types
 load_dotenv()
 
 
-def generate(prompt):
-    """Send a prompt to the LLM and return its answer as text.
+def generate_with_usage(prompt):
+    """Send a prompt to the LLM and return the answer PLUS the usage details.
 
     Input:  prompt - the full prompt text, already filled in (the template
             with the retrieved context and the question inside it)
-    Output: the model's answer as a string
+    Output: a dictionary with:
+              "text"          the model's answer as a string
+              "model"         the model name that was used (from LLM_MODEL)
+              "input_tokens"  tokens in the prompt, as Gemini counted them
+              "output_tokens" tokens in the answer (None if Gemini gave no count)
     Raises: RuntimeError if the key or the model name is missing from .env,
             or if the model returned no text (for example it was blocked)
-    Notes:  temperature=0 asks the model to be as predictable as possible,
-            so the same prompt gives (nearly) the same answer each time.
-            That matters when we start comparing prompt versions in Phase 2.
+    Why:    the trace's "generation" step needs the model name and the token
+            counts (that is what Langfuse shows as usage). generate() below
+            only returns the text, so tracing code uses this function instead.
+    Notes:  temperature=0 asks the model to be as predictable as possible, but
+            Gemini is not perfectly repeatable even then (we saw two different
+            answers to the same question on different days).
     """
     api_key = os.getenv("GEMINI_API_KEY")
     model = os.getenv("LLM_MODEL")
@@ -62,4 +69,25 @@ def generate(prompt):
     # response.text is None when the model gave no text (for example a block)
     if not response.text:
         raise RuntimeError("The model returned no text. Full response: " + str(response))
-    return response.text.strip()
+
+    # usage_metadata holds Gemini's own token counts. getattr(..., None) keeps
+    # us safe if a field is missing: we then report None instead of crashing.
+    usage = getattr(response, "usage_metadata", None)
+    return {
+        "text": response.text.strip(),
+        "model": model,
+        "input_tokens": getattr(usage, "prompt_token_count", None),
+        "output_tokens": getattr(usage, "candidates_token_count", None),
+    }
+
+
+def generate(prompt):
+    """Send a prompt to the LLM and return its answer as text.
+
+    Input:  prompt - the full prompt text, already filled in
+    Output: the model's answer as a string
+    Raises: the same errors as generate_with_usage()
+    Purpose: the simple form for callers that only want the text. It calls
+             generate_with_usage() and drops the usage details.
+    """
+    return generate_with_usage(prompt)["text"]

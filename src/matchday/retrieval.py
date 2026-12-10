@@ -78,6 +78,8 @@ def search(question, top_k=TOP_K):
     Input:  question - the user's question as a string
             top_k    - how many chunks to return
     Output: a list of dictionaries, best match first, each with:
+              "id"         the chunk's stable id in Chroma (lets us find the
+                           full chunk text locally later, e.g. from a trace)
               "score"      similarity from about 0 (unrelated) to 1 (same
                            meaning); this is 1 minus Chroma's cosine distance
               "source"     "Laws of the Game" or "Wikipedia"
@@ -108,11 +110,16 @@ def search(question, top_k=TOP_K):
     # Chroma returns one list per question we asked; we asked one question,
     # so we take the first (index 0) list from each field.
     hits = []
-    for text, meta, distance in zip(
-        results["documents"][0], results["metadatas"][0], results["distances"][0]
+    # (Chroma always returns the ids, so they need no entry in "include".)
+    for chunk_id, text, meta, distance in zip(
+        results["ids"][0],
+        results["documents"][0],
+        results["metadatas"][0],
+        results["distances"][0],
     ):
         hits.append(
             {
+                "id": chunk_id,
                 "score": 1 - distance,  # turn distance into similarity
                 "source": meta["source"],
                 "breadcrumb": meta["breadcrumb"],

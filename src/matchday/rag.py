@@ -25,10 +25,61 @@ WHAT CHANGED
     prompt apply immediately without restarting anything.
 """
 
-from matchday.config import PROMPT_PATH, REFUSAL_SENTENCE
-from matchday.llm import generate
-from matchday.retrieval import search
+import os
 
+from matchday.config import PROMPT_PATH, PROMPT_VERSION, REFUSAL_SENTENCE
+from matchday.llm import generate_with_usage
+from matchday.retrieval import location, search
+from matchday.tracing import observation, trace_attributes
+
+# The source name the Laws chunks carry in their metadata (set in build_index.py)
+LAWS_SOURCE = "Laws of the Game"
+
+
+def redact_hits(hits):
+    """Make a copy of the retrieved chunks with the Laws text removed.
+
+    Input:  hits - the list returned by search(): dictionaries with "id",
+            "source", "text" and more
+    Output: a NEW list of the same length. Wikipedia chunks are unchanged.
+            Each Laws chunk is a copy whose "text" is a placeholder naming the
+            chunk id, e.g. "[Laws passage withheld from traces: chunk laws-12]"
+    Why:    traces go to Langfuse Cloud, and the Laws text is copyrighted, so
+            it must not be sent. The placeholder keeps the chunk id, so we can
+            look the full text up locally in Chroma when we need it.
+    Note:   the ORIGINAL list and its dictionaries are left untouched, because
+            the real prompt that goes to Gemini still needs the real text.
+    """
+    redacted = []
+    for hit in hits:
+        if hit["source"] == LAWS_SOURCE:
+            # {**hit, "text": ...} builds a copy of the dictionary with one
+            # field replaced. The dictionary the caller passed in is not changed.
+            hit = {**hit, "text": f"[Laws passage withheld from traces: chunk {hit['id']}]"}
+        redacted.append(hit)
+    return redacted
+
+
+def hits_for_trace(hits):
+    """Describe the retrieved chunks for the trace, without any passage text.
+
+    Input:  hits - the list returned by search()
+    Output: a list of small dictionaries with id, source, breadcrumb, location
+            ("p. 59" or a URL) and score (rounded to 3 decimals)
+    Why:    this is what the "search" step of the trace shows: which chunks came
+            back and how well they scored. It is the evidence for telling a
+            search failure from a writing failure.
+    """
+    return [
+        {
+            "id": hit["id"],
+            "source": hit["source"],
+            "breadcrumb": hit["breadcrumb"],
+            "location": location(hit),
+            "score": round(hit["score"], 3),
+        }
+        for hit in hits
+    ]
 
 def build_context(hits):
     """Write the retrieved chunks into one text block for the prompt.
@@ -88,36 +139,65 @@ def is_refusal(answer_text):
 
 
 def answer(question):
-    """Run the whole pipeline for one question.
+    """Run the whole pipeline for one question, recording it as a trace.
 
     Input:  question - the user's question as a string
     Output: a dictionary with:
               "answer"   the model's answer text
               "refused"  True if the answer is the "can't find this" refusal
               "prompt"   the exact prompt that was sent to the model
-              "hits"     the retrieved chunks (with scores), so callers can
-                         show or log which sources were in the prompt
-    Raises: RuntimeError from llm.generate() if the key or model name is
-            missing or the model returned no text; errors from the Gemini
-            service (for example a rate limit) pass through unchanged
+              "hits"     the retrieved chunks (with scores)
+    Raises: RuntimeError from the LLM call if the key or model name is missing
+            or the model returned no text; errors from the Gemini service pass
+            through unchanged. Tracing errors never reach the caller.
+    Trace:  one trace named "ask" with three steps inside it: "search",
+            "build-prompt" and "gemini-answer" (a generation). The trace copy
+            of the prompt has the Laws text removed (see redact_hits).
     """
-    # 1. SEARCH: the best chunks for this question
-    hits = search(question)
+    # trace_attributes labels the whole trace and records which prompt version
+    # produced it. observation("ask") is the root step that holds the others.
+    with trace_attributes(trace_name="ask", metadata={"prompt_version": PROMPT_VERSION}):
+        with observation("ask", input={"question": question}) as root:
 
-    # 2. CONTEXT: turn them into the text block the prompt expects
-    context = build_context(hits)
+            # 1. SEARCH: the best chunks for this question
+            with observation("search", input={"question": question}) as search_span:
+                hits = search(question)
+                # The trace shows which chunks came back and their scores,
+                # but not their text.
+                search_span.update(output=hits_for_trace(hits))
 
-    # 3. PROMPT: read the template file and fill the two gaps.
-    # str.format replaces {context} and {question} with the real text.
-    template = PROMPT_PATH.read_text(encoding="utf-8")
-    prompt = template.format(context=context, question=question)
+            # 2. CONTEXT + PROMPT: build the text block, fill the template
+            with observation("build-prompt") as prompt_span:
+                context = build_context(hits)
+                template = PROMPT_PATH.read_text(encoding="utf-8")
+                prompt = template.format(context=context, question=question)
+                # A second copy for the trace, built from the REDACTED hits.
+                # The real prompt above is untouched and is what Gemini gets.
+                trace_prompt = template.format(
+                    context=build_context(redact_hits(hits)), question=question
+                )
+                prompt_span.update(output=trace_prompt)
 
-    # 4. GENERATE: send the finished prompt to the LLM
-    text = generate(prompt)
+            # 3. GENERATE: a "generation" step also records model and tokens
+            with observation(
+                "gemini-answer",
+                as_type="generation",
+                model=os.getenv("LLM_MODEL"),
+                input=trace_prompt,
+            ) as generation:
+                result = generate_with_usage(prompt)
+                usage = {
+                    "input_tokens": result["input_tokens"],
+                    "output_tokens": result["output_tokens"],
+                }
+                generation.update(
+                    output=result["text"],
+                    # leave out any count Gemini did not give us
+                    usage_details={k: v for k, v in usage.items() if v is not None},
+                )
 
-    return {
-        "answer": text,
-        "refused": is_refusal(text),
-        "prompt": prompt,
-        "hits": hits,
-    }
+            text = result["text"]
+            refused = is_refusal(text)
+            root.update(output={"answer": text, "refused": refused})
+
+    return {"answer": text, "refused": refused, "prompt": prompt, "hits": hits}

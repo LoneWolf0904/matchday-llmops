@@ -1,0 +1,122 @@
+[
+  {
+    "id": "laws-ref-hit",
+    "question": "What happens when the ball hits the referee?",
+    "answerable": true,
+    "rank": 15,
+    "top1_score": 0.641,
+    "top1_breadcrumb": "Law 8 - The Start and Restart of Play > 2. Dropped ball > Procedure"
+  },
+  {
+    "id": "laws-post",
+    "question": "Is the ball still in play if it bounces off the post and comes back?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.572,
+    "top1_breadcrumb": "Law 9 - The Ball In and Out of Play > 1. Ball out of play"
+  },
+  {
+    "id": "laws-subs",
+    "question": "How many subs can a team make in a match?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.576,
+    "top1_breadcrumb": "Law 3 - The Players > 2. Number of substitutions > Official competitions"
+  },
+  {
+    "id": "laws-offside",
+    "question": "When is a player offside?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.736,
+    "top1_breadcrumb": "Law 11 - Offside > 4. Offences and sanctions"
+  },
+  {
+    "id": "laws-backpass",
+    "question": "Can the keeper pick up a back pass from a teammate?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.491,
+    "top1_breadcrumb": "Law 12 - Fouls and Misconduct > 3. Corner kick"
+  },
+  {
+    "id": "laws-handball",
+    "question": "What is the penalty for a handball in the box?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.612,
+    "top1_breadcrumb": "Law 12 - Fouls and Misconduct > 1. Direct free kick > Handling the ball"
+  },
+  {
+    "id": "laws-cup-level",
+    "question": "What happens if a cup match is level after full time?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.537,
+    "top1_breadcrumb": "Law 7 - The Duration of the Match > 2. Half-time interval"
+  },
+  {
+    "id": "laws-jewellery",
+    "question": "Can a player wear a smartwatch or jewellery on the pitch?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.522,
+    "top1_breadcrumb": "Law 4 - The Players' Equipment > 4. Other equipment > Electronic communication"
+  },
+  {
+    "id": "wiki-winner-2016",
+    "question": "Who won the league in 2016?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.525,
+    "top1_breadcrumb": "2015–16 Premier League > Summary"
+  },
+  {
+    "id": "wiki-scorer-1718",
+    "question": "Who was the top scorer in 2017-18?",
+    "answerable": true,
+    "rank": 19,
+    "top1_score": 0.529,
+    "top1_breadcrumb": "Premier League records and statistics > Player records > Awards"
+  },
+  {
+    "id": "wiki-klopp",
+    "question": "When did Klopp become Liverpool manager?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.685,
+    "top1_breadcrumb": "Jürgen Klopp > Managerial career > Liverpool > 2022–2024: Complete set of trophies and departure"
+  },
+  {
+    "id": "wiki-city-titles",
+    "question": "How many league titles has Man City won?",
+    "answerable": true,
+    "rank": 1,
+    "top1_score": 0.656,
+    "top1_breadcrumb": "Manchester City F.C. > Honours"
+  },
+  {
+    "id": "wiki-top-scorer-all-time",
+    "question": "Who has scored the most goals in Premier League history?",
+    "answerable": true,
+    "rank": 2,
+    "top1_score": 0.716,
+    "top1_breadcrumb": "Premier League > Players > Top scorers"
+  },
+  {
+    "id": "off-pizza",
+    "question": "What is the best pizza topping?",
+    "answerable": false,
+    "rank": null,
+    "top1_score": 0.182,
+    "top1_breadcrumb": "Premier League > Sponsorship"
+  },
+  {
+    "id": "off-weather",
+    "question": "What is the weather like in Bournemouth today?",
+    "answerable": false,
+    "rank": null,
+    "top1_score": 0.277,
+    "top1_breadcrumb": "2019–20 Premier League > Effects of the COVID-19 pandemic"
+  }
+]

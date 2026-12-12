@@ -65,6 +65,6 @@ def test_trace_summary_has_no_passage_text():
     #   1. the word "text" is not a key in summary
     #   2. "SECRET LAWS TEXT" does not appear anywhere in str(summary)
     #   3. the score was rounded to 3 decimals (it should equal 0.697)
-    assert "test" not in summary
-    assert "test" not in str(summary)
+    assert "text" not in summary
+    assert "SECRET LAWS TEXT" not in str(summary)
     assert summary["score"] == 0.697

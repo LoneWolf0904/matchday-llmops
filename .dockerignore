@@ -1,0 +1,27 @@
+# .dockerignore - files Docker must NOT send into the build.
+# Works like .gitignore. Two reasons: keep secrets and the copyrighted index
+# out of any image, and keep the build fast (.venv and chroma are huge).
+
+# Secrets
+.env
+.env.*
+
+# The search index holds the Laws text (copyrighted): mounted at run time, never copied in
+chroma/
+data/
+
+# Local environment, git history, caches
+.venv/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+
+# Not needed inside the image
+tests/
+evals/
+scripts/
+docs/
+notes/
+Claude outputs/
+*.pdf

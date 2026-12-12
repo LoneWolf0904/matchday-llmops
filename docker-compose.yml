@@ -1,0 +1,35 @@
+# docker-compose.yml - describes how to run the app, so one command does it all:
+#     docker compose up --build
+#
+# One service ("app"). Langfuse is the cloud version, so there is nothing
+# else to start.
+
+services:
+  app:
+    # Build the image from the Dockerfile in this folder and call it matchday:dev
+    build: .
+    image: matchday:dev
+
+    # Publish the container's port 8000 on my machine's port 8000:
+    # http://127.0.0.1:8000/docs
+    ports:
+      - "8000:8000"
+
+    # Secrets and settings (GEMINI_API_KEY, LLM_MODEL, LANGFUSE_*) are read from
+    # my local .env at start-up and passed in as environment variables.
+    # They are never written into the image.
+    env_file:
+      - .env
+
+    # Settings that must differ inside the container. This one wins over .env.
+    environment:
+      VECTOR_STORE_PATH: /app/chroma
+
+    # Mount the search index from my machine into the container.
+    # Left side: the folder on my machine. Right side: where the app sees it.
+    volumes:
+      - ./chroma:/app/chroma
+
+    # On "docker compose stop" the app gets a signal and runs its shutdown code,
+    # which sends the last buffered traces to Langfuse. Allow time for that.
+    stop_grace_period: 20s
